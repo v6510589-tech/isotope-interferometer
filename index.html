@@ -85,8 +85,14 @@
         <div class="dock-components" id="dock-tabs" role="tablist" aria-label="Optical elements"></div>
       </div>
 
-      <!-- Start / Title Overlay -->
-      <section id="overlay-menu" class="overlay-card-wrap" aria-label="Start screen">
+      <!-- Start / Home Screen Overlay -->
+      <section id="overlay-menu" class="overlay-card-wrap" aria-label="Home screen">
+        <div class="reactor-bg" aria-hidden="true">
+          <div class="reactor-ring ring-outer"></div>
+          <div class="reactor-ring ring-mid"></div>
+          <div class="reactor-ring ring-inner"></div>
+          <div class="reactor-core"></div>
+        </div>
         <div class="overlay-panel menu-panel">
           <div class="menu-eyebrow">DEEP SPACE QUANTUM METROLOGY · REACTOR UNIT G0692</div>
           <h2 class="menu-title">G0692-TSOTOPE<br><span>INTERFEROMETER</span></h2>
@@ -95,14 +101,72 @@
             <strong>target isotope</strong> locks into Port A while impurities cancel out.
           </p>
           <div class="menu-actions">
-            <button id="btn-start" class="btn-primary" type="button">INITIALIZE BENCH</button>
-            <button id="btn-levels" class="btn-secondary" type="button">CALIBRATION STAGES</button>
+            <button id="btn-start" class="btn-primary" type="button">START MISSION</button>
+            <button id="btn-howto" class="btn-secondary" type="button">HOW TO PLAY</button>
+            <button id="btn-settings" class="btn-secondary" type="button">SETTINGS</button>
+          </div>
+          <div class="menu-sub-actions">
+            <button id="btn-levels" class="btn-ghost" type="button">CALIBRATION STAGES (1–6)</button>
           </div>
           <div class="menu-hints">
             <span><kbd>Drag</kbd> Optics</span>
             <span><kbd>Wheel</kbd> Fine Tune</span>
             <span><kbd>A/D</kbd> Adjust</span>
             <span><kbd>Shift</kbd> Vernier</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- How To Play Overlay -->
+      <section id="overlay-howto" class="overlay-card-wrap hidden" aria-label="How to play">
+        <div class="overlay-panel info-panel">
+          <div class="panel-header">
+            <div>
+              <div class="menu-eyebrow">OPERATOR BRIEFING · G0692</div>
+              <h2 class="panel-title">How to Play</h2>
+            </div>
+            <button id="btn-howto-back" class="btn-ghost" type="button">BACK</button>
+          </div>
+          <div class="howto-grid">
+            <div class="howto-card">
+              <div class="howto-step">01 · ALIGN MIRRORS</div>
+              <p>Drag <strong>M1</strong> and <strong>M2</strong> until both laser beams converge on the <strong>BS2</strong> bullseye ring.</p>
+            </div>
+            <div class="howto-card">
+              <div class="howto-step">02 · TUNE PHASE (ΔL)</div>
+              <p>Slide the <strong>Phase Delay Stage</strong> until the target isotope peaks in Port A and the impurity drops to zero.</p>
+            </div>
+            <div class="howto-card">
+              <div class="howto-step">03 · BALANCE &amp; DISPERSION</div>
+              <p>On later stages, adjust <strong>POL</strong> to maximize fringe visibility and <strong>DISP</strong> to match magnetic shift.</p>
+            </div>
+            <div class="howto-card">
+              <div class="howto-step">04 · HOLD LOCK</div>
+              <p>Keep purity and alignment high until the <strong>Lock Stability</strong> ring hits 100% to complete the mission.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings Overlay -->
+      <section id="overlay-settings" class="overlay-card-wrap hidden" aria-label="Settings">
+        <div class="overlay-panel compact-panel settings-panel">
+          <div class="panel-header">
+            <div>
+              <div class="menu-eyebrow">SYSTEM CONFIGURATION · G0692</div>
+              <h2 class="panel-title">Settings</h2>
+            </div>
+            <button id="btn-settings-back" class="btn-ghost" type="button">BACK</button>
+          </div>
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Audio Synthesizer &amp; SFX</span>
+              <button id="toggle-audio" class="btn-secondary toggle-btn" type="button">ON</button>
+            </label>
+            <label class="setting-row">
+              <span>Saved Calibration Data</span>
+              <button id="btn-clear-data" class="btn-ghost danger-btn" type="button">RESET PROGRESS</button>
+            </label>
           </div>
         </div>
       </section>

@@ -383,7 +383,7 @@ body {
   color: #041911;
 }
 
-/* Overlays */
+/* Overlays with smooth transitions */
 .overlay-card-wrap {
   position: absolute;
   inset: 0;
@@ -391,16 +391,198 @@ body {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: radial-gradient(circle at center, rgba(5, 11, 20, 0.35), rgba(3, 7, 13, 0.74));
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: radial-gradient(circle at center, rgba(6, 14, 34, 0.42), rgba(2, 5, 14, 0.82));
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
   z-index: 30;
   opacity: 1;
-  transition: opacity 0.22s ease;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.32s ease, visibility 0.32s ease;
+  overflow: hidden;
+}
+
+.overlay-card-wrap .overlay-panel {
+  position: relative;
+  z-index: 2;
+  transform: translateY(0) scale(1);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.overlay-card-wrap.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.overlay-card-wrap.hidden .overlay-panel {
+  transform: translateY(14px) scale(0.97);
+}
+
+/* Scientific Reactor Background for Home Screen */
+.reactor-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.reactor-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 229, 255, 0.22);
+}
+
+.reactor-ring.ring-outer {
+  width: min(680px, 92vmin);
+  height: min(680px, 92vmin);
+  border-style: dashed;
+  border-color: rgba(59, 130, 246, 0.28);
+  animation: reactorSpin 38s linear infinite;
+}
+
+.reactor-ring.ring-mid {
+  width: min(490px, 70vmin);
+  height: min(490px, 70vmin);
+  border-width: 2px;
+  border-color: rgba(168, 85, 247, 0.26);
+  border-top-color: rgba(0, 229, 255, 0.6);
+  border-bottom-color: rgba(255, 59, 92, 0.35);
+  animation: reactorSpinReverse 24s linear infinite;
+}
+
+.reactor-ring.ring-inner {
+  width: min(320px, 48vmin);
+  height: min(320px, 48vmin);
+  border-color: rgba(0, 229, 255, 0.42);
+  box-shadow: 0 0 40px rgba(0, 229, 255, 0.14), inset 0 0 36px rgba(168, 85, 247, 0.14);
+  animation: reactorPulse 4.5s ease-in-out infinite;
+}
+
+.reactor-core {
+  position: absolute;
+  width: min(210px, 32vmin);
+  height: min(210px, 32vmin);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 229, 255, 0.24) 0%, rgba(59, 130, 246, 0.14) 42%, rgba(168, 85, 247, 0.08) 65%, transparent 75%);
+  animation: reactorPulse 3.6s ease-in-out infinite;
+}
+
+@keyframes reactorSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes reactorSpinReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes reactorPulse {
+  0%, 100% { transform: scale(0.96); opacity: 0.72; }
+  50% { transform: scale(1.05); opacity: 1; }
 }
 
 .hidden {
   display: none !important;
+}
+
+.control-dock.hidden {
+  display: none !important;
+}
+
+.overlay-card-wrap.hidden {
+  display: flex !important;
+}
+
+.menu-sub-actions {
+  margin-top: 10px;
+}
+
+.info-panel {
+  width: min(640px, 100%);
+  text-align: left;
+}
+
+.howto-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.howto-card {
+  padding: 13px 14px;
+  border-radius: 10px;
+  background: rgba(9, 20, 48, 0.85);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+}
+
+.howto-step {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cyan);
+  margin-bottom: 6px;
+}
+
+.howto-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.howto-card strong {
+  color: var(--text-main);
+}
+
+.settings-panel {
+  text-align: left;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(9, 20, 48, 0.85);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  font-size: 14px;
+  color: var(--text-main);
+}
+
+.toggle-btn {
+  min-width: 72px;
+  padding: 7px 14px;
+}
+
+.danger-btn {
+  border-color: rgba(255, 59, 92, 0.45);
+  color: #ff6b81;
+  padding: 7px 14px;
+}
+
+.danger-btn:hover {
+  border-color: var(--danger);
+  color: #fff;
+  background: rgba(255, 59, 92, 0.22);
+}
+
+@media (max-width: 600px) {
+  .howto-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .overlay-panel {

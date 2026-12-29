@@ -543,11 +543,19 @@
         "dock-value",
         "dock-tabs",
         "overlay-menu",
+        "overlay-howto",
+        "overlay-settings",
         "overlay-levels",
         "overlay-pause",
         "overlay-complete",
         "overlay-victory",
         "btn-start",
+        "btn-howto",
+        "btn-howto-back",
+        "btn-settings",
+        "btn-settings-back",
+        "toggle-audio",
+        "btn-clear-data",
         "btn-levels",
         "btn-levels-back",
         "levels-grid",
@@ -657,6 +665,8 @@
 
       const overlays = {
         menu: this.dom["overlay-menu"],
+        howto: this.dom["overlay-howto"],
+        settings: this.dom["overlay-settings"],
         levels: this.dom["overlay-levels"],
         paused: this.dom["overlay-pause"],
         levelComplete: this.dom["overlay-complete"],
@@ -816,6 +826,9 @@
       }
       if (this.dom["audio-wave"]) {
         this.dom["audio-wave"].style.opacity = this.audio.muted ? "0.18" : "1";
+      }
+      if (this.dom["toggle-audio"]) {
+        this.dom["toggle-audio"].textContent = this.audio.muted ? "OFF" : "ON";
       }
     },
 
@@ -1161,6 +1174,25 @@
       };
 
       onClick("btn-start", () => this.loadLevel(0));
+      onClick("btn-howto", () => this.setState("howto"));
+      onClick("btn-howto-back", () => this.setState("menu"));
+      onClick("btn-settings", () => {
+        this.updateHUD();
+        this.setState("settings");
+      });
+      onClick("btn-settings-back", () => this.setState("menu"));
+      onClick("toggle-audio", () => {
+        this.audio.toggleMute();
+        this.updateHUD();
+      });
+      onClick("btn-clear-data", () => {
+        this.progress.stars = [0, 0, 0, 0, 0, 0];
+        this.progress.bestScore = [0, 0, 0, 0, 0, 0];
+        this.recalcTotalScore();
+        this.saveProgress();
+        this.renderLevelsGrid();
+        this.updateHUD();
+      });
       onClick("btn-levels", () => {
         this.renderLevelsGrid();
         this.setState("levels");
