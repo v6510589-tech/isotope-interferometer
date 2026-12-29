@@ -28,6 +28,7 @@
   };
 
   const STORAGE_KEY = "g0682_isotope_interferometer_v1";
+  const AUDIO_STORAGE_KEY = "g0692_audio_settings_v1";
 
   function clamp(v, min, max) {
     return v < min ? min : v > max ? max : v;
@@ -394,13 +395,42 @@
     // Cached DOM nodes
     dom: {},
 
-    // Safe Web Audio synthesizer
+    // Safe Web Audio synthesizer with saved preferences
     audio: {
       ctx: null,
       muted: false,
+      volume: 0.7,
       lockOsc: null,
       lockGain: null,
       lastTickTime: 0,
+
+      loadPrefs() {
+        try {
+          const raw = localStorage.getItem(AUDIO_STORAGE_KEY);
+          if (!raw) return;
+          const p = JSON.parse(raw);
+          if (typeof p.muted === "boolean") this.muted = p.muted;
+          if (typeof p.volume === "number") this.volume = clamp(p.volume, 0, 1);
+        } catch (_err) {
+          // Ignore storage errors
+        }
+      },
+
+      savePrefs() {
+        try {
+          localStorage.setItem(
+            AUDIO_STORAGE_KEY,
+            JSON.stringify({ muted: this.muted, volume: this.volume })
+          );
+        } catch (_err) {
+          // Ignore
+        }
+      },
+
+      setVolume(v) {
+        this.volume = clamp(v, 0, 1);
+        this.savePrefs();
+      },
 
       unlock() {
         if (this.muted) return;
@@ -525,6 +555,7 @@
         if (this.muted && this.lockGain && this.ctx) {
           this.lockGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03);
         }
+        this.savePrefs();
         return this.muted;
       },
     },
@@ -546,6 +577,7 @@
       }
 
       this.cacheDom();
+      this.audio.loadPrefs();
       this.loadProgress();
       this.initAmbientMotes();
       this.loadLevel(0, { keepState: true });
@@ -598,6 +630,7 @@
         "btn-settings",
         "btn-settings-back",
         "toggle-audio",
+        "setting-volume",
         "btn-clear-data",
         "btn-levels",
         "btn-levels-back",
@@ -904,6 +937,9 @@
       }
       if (this.dom["toggle-audio"]) {
         this.dom["toggle-audio"].textContent = this.audio.muted ? "OFF" : "ON";
+      }
+      if (this.dom["setting-volume"]) {
+        this.dom["setting-volume"].value = String(Math.round(this.audio.volume * 100));
       }
     },
 
@@ -1283,6 +1319,15 @@
         this.audio.toggleMute();
         this.updateHUD();
       });
+      if (this.dom["setting-volume"]) {
+        this.dom["setting-volume"].addEventListener("input", (e) => {
+          this.audio.unlock();
+          const v = parseFloat(e.target.value);
+          if (!Number.isNaN(v)) {
+            this.audio.setVolume(v / 100);
+          }
+        });
+      }
       onClick("btn-clear-data", () => {
         this.progress.unlocked = 1;
         this.progress.stars = [0, 0, 0, 0, 0];
