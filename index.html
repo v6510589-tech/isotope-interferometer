@@ -37,8 +37,12 @@
           <span id="hud-score" class="metric-value accent-cyan">0000</span>
         </div>
         <div class="metric-chip timer-chip">
-          <span class="metric-label">TIME</span>
-          <span id="hud-time" class="metric-value">00:00</span>
+          <span class="metric-label">PRESSURE</span>
+          <span id="hud-pressure" class="metric-value">12%</span>
+        </div>
+        <div class="metric-chip timer-chip">
+          <span class="metric-label">TIMER</span>
+          <span id="hud-time" class="metric-value">02:00</span>
         </div>
       </div>
 
@@ -225,6 +229,21 @@
           <div class="panel-actions">
             <button id="btn-next" class="btn-primary" type="button">NEXT STAGE</button>
             <button id="btn-replay" class="btn-secondary" type="button">RE-CALIBRATE</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mission Failed Overlay -->
+      <section id="overlay-failed" class="overlay-card-wrap hidden" aria-label="Mission failed">
+        <div class="overlay-panel compact-panel">
+          <div class="menu-eyebrow" style="color:#ff3b5c">CONTAINMENT BREACH · G0692</div>
+          <h2 class="panel-title">Mission Failed</h2>
+          <p id="fail-reason" class="menu-lead compact-lead">
+            Containment pressure exceeded critical threshold before isotope lock.
+          </p>
+          <div class="panel-actions">
+            <button id="btn-retry-fail" class="btn-primary" type="button">RETRY MISSION</button>
+            <button id="btn-fail-menu" class="btn-secondary" type="button">MISSION SELECT</button>
           </div>
         </div>
       </section>

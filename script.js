@@ -51,8 +51,8 @@
     return r;
   }
 
-  // Exactly five sequential missions — only Level 1 is unlocked initially
-  const LEVELS = [
+  // Separate progressive difficulty configurations for all five missions
+  const LEVEL_CONFIGS = [
     {
       id: 1,
       code: "LEVEL 1",
@@ -63,7 +63,11 @@
       impurityIso: "¹²C",
       targetColor: "#22f3c4",
       impurityColor: "#ffbe3b",
+      timeLimit: 120,
       parTime: 22,
+      basePressure: 10,
+      pressureRate: 0.9,
+      pressureReliefRate: 4.5,
       phaseTarget: 0.34,
       phaseKT: 1.0,
       phaseKI: 0.5,
@@ -74,6 +78,7 @@
       alignMin: 0.85,
       driftAmp: 0,
       driftFreq: 0,
+      channels: ["phase"],
       hint: "Slide the Phase Delay stage (ΔL) until ¹³C peaks in Port A and ¹²C cancels out.",
       controls: {
         m1: { enabled: false, initial: 0, target: 0 },
@@ -93,7 +98,11 @@
       impurityIso: "⁷Li",
       targetColor: "#00e5ff",
       impurityColor: "#ff3b5c",
+      timeLimit: 110,
       parTime: 30,
+      basePressure: 16,
+      pressureRate: 1.4,
+      pressureReliefRate: 4.0,
       phaseTarget: -0.28,
       phaseKT: 1.5,
       phaseKI: 1.0,
@@ -104,6 +113,7 @@
       alignMin: 0.86,
       driftAmp: 0,
       driftFreq: 0,
+      channels: ["m1", "phase"],
       hint: "Rotate Mirror M1 onto the BS2 bullseye, then find the pure ⁶Li fringe on ΔL.",
       controls: {
         m1: { enabled: true, initial: -7.5, target: 0 },
@@ -123,7 +133,11 @@
       impurityIso: "²³⁸U",
       targetColor: "#22f3c4",
       impurityColor: "#ff3b5c",
+      timeLimit: 100,
       parTime: 38,
+      basePressure: 22,
+      pressureRate: 1.8,
+      pressureReliefRate: 3.8,
       phaseTarget: 0.42,
       phaseKT: 1.5,
       phaseKI: 1.0,
@@ -134,6 +148,7 @@
       alignMin: 0.87,
       driftAmp: 0,
       driftFreq: 0,
+      channels: ["m1", "phase", "m2"],
       hint: "Align both mirrors M1 and M2 to center the interference fringes, then lock ΔL.",
       controls: {
         m1: { enabled: true, initial: 6.4, target: 0 },
@@ -153,7 +168,11 @@
       impurityIso: "⁸⁵Rb",
       targetColor: "#00e5ff",
       impurityColor: "#ffbe3b",
+      timeLimit: 95,
       parTime: 44,
+      basePressure: 28,
+      pressureRate: 2.2,
+      pressureReliefRate: 3.6,
       phaseTarget: -0.36,
       phaseKT: 1.5,
       phaseKI: 1.0,
@@ -164,6 +183,7 @@
       alignMin: 0.86,
       driftAmp: 0.055,
       driftFreq: 0.38,
+      channels: ["m1", "phase", "disp"],
       hint: "Tune Magnetic Dispersion (DISP) to match isotopes and counter slow thermal drift.",
       controls: {
         m1: { enabled: true, initial: -5.2, target: 0 },
@@ -183,7 +203,11 @@
       impurityIso: "¹³⁵Cs",
       targetColor: "#a855f7",
       impurityColor: "#ff3b5c",
+      timeLimit: 85,
       parTime: 58,
+      basePressure: 34,
+      pressureRate: 2.6,
+      pressureReliefRate: 3.5,
       phaseTarget: -0.18,
       phaseKT: 1.75,
       phaseKI: 1.25,
@@ -194,6 +218,7 @@
       alignMin: 0.88,
       driftAmp: 0.06,
       driftFreq: 0.42,
+      channels: ["m1", "phase", "pol", "disp", "m2"],
       hint: "Full bench calibration: align M1 & M2, balance POL, match DISP, and hold ΔL lock.",
       controls: {
         m1: { enabled: true, initial: -6.5, target: 0 },
@@ -204,6 +229,7 @@
       },
     },
   ];
+  const LEVELS = LEVEL_CONFIGS;
 
   // Control metadata for docking slider, tabs, and hitboxes
   const CONTROL_META = {
@@ -273,10 +299,16 @@
     offsetY: 0,
     dockReservePx: 0,
 
-    state: "menu", // 'menu' | 'levels' | 'playing' | 'paused' | 'levelComplete' | 'victory'
+    state: "home", // 'home' | 'missionSelect' | 'gameplay' | 'paused' | 'completed' | 'failed' | 'howto' | 'settings' | 'victory'
     levelIndex: 0,
     totalScore: 0,
     elapsedTime: 0,
+    timer: 120,
+    pressure: 10,
+    channels: [],
+    activeChannel: "phase",
+    particleTrails: [],
+    alignmentStatus: "ALIGNED",
     animTime: 0,
     lastFrameTime: 0,
     rafId: null,
@@ -512,6 +544,7 @@
         "hud-isotope",
         "hud-level",
         "hud-score",
+        "hud-pressure",
         "hud-time",
         "btn-audio",
         "audio-wave",
@@ -531,6 +564,10 @@
         "overlay-levels",
         "overlay-pause",
         "overlay-complete",
+        "overlay-failed",
+        "fail-reason",
+        "btn-retry-fail",
+        "btn-fail-menu",
         "overlay-victory",
         "btn-start",
         "btn-howto",
@@ -624,7 +661,7 @@
       this.canvas.style.width = `${this.viewW}px`;
       this.canvas.style.height = `${this.viewH}px`;
 
-      this.dockReservePx = this.state === "playing" ? (this.viewW < 820 ? 94 : 66) : 0;
+      this.dockReservePx = this.state === "gameplay" ? (this.viewW < 820 ? 94 : 66) : 0;
       const usableH = Math.max(200, this.viewH - this.dockReservePx);
       const scaleX = this.viewW / BENCH_W;
       const scaleY = usableH / BENCH_H;
@@ -647,28 +684,37 @@
        State & Level Management
        ------------------------------------------------------------------------ */
     setState(newState) {
-      this.state = newState;
+      // Normalize legacy state aliases to canonical names
+      const aliasMap = {
+        menu: "home",
+        levels: "missionSelect",
+        playing: "gameplay",
+        levelComplete: "completed",
+      };
+      const canonical = aliasMap[newState] || newState;
+      this.state = canonical;
 
       const overlays = {
-        menu: this.dom["overlay-menu"],
+        home: this.dom["overlay-menu"],
         howto: this.dom["overlay-howto"],
         settings: this.dom["overlay-settings"],
-        levels: this.dom["overlay-levels"],
+        missionSelect: this.dom["overlay-levels"],
         paused: this.dom["overlay-pause"],
-        levelComplete: this.dom["overlay-complete"],
+        completed: this.dom["overlay-complete"],
+        failed: this.dom["overlay-failed"],
         victory: this.dom["overlay-victory"],
       };
       Object.entries(overlays).forEach(([key, el]) => {
         if (!el) return;
-        el.classList.toggle("hidden", key !== newState);
+        el.classList.toggle("hidden", key !== canonical);
       });
 
-      const showDock = newState === "playing";
+      const showDock = canonical === "gameplay";
       if (this.dom["control-dock"]) {
         this.dom["control-dock"].classList.toggle("hidden", !showDock);
       }
 
-      if (newState !== "playing") {
+      if (canonical !== "gameplay") {
         this.draggingControl = null;
         this.audio.updateLockHum(0, false, false);
       }
@@ -704,6 +750,11 @@
       this.controls.disp = lvl.controls.disp.initial;
 
       this.elapsedTime = 0;
+      this.timer = lvl.timeLimit;
+      this.pressure = lvl.basePressure;
+      this.channels = (lvl.channels || []).map((id) => ({ id, active: true, value: this.controls[id] || 0 }));
+      this.particleTrails = [];
+      this.alignmentStatus = "MISALIGNED";
       this.optics.lockProgress = 0;
       this.optics.isLocking = false;
       this.lockFlash = 0;
@@ -713,6 +764,7 @@
 
       const enabled = this.getEnabledControls(lvl);
       this.selectedControl = enabled.includes("phase") ? "phase" : enabled[0] || "phase";
+      this.activeChannel = this.selectedControl;
 
       this.buildDockTabs();
       this.computeOptics(0);
@@ -808,8 +860,14 @@
       if (this.dom["hud-score"]) {
         this.dom["hud-score"].textContent = String(this.totalScore).padStart(4, "0");
       }
+      if (this.dom["hud-pressure"]) {
+        this.dom["hud-pressure"].textContent = `${Math.round(this.pressure)}%`;
+        this.dom["hud-pressure"].style.color =
+          this.pressure >= 75 ? "#ff3b5c" : this.pressure >= 50 ? "#ffbe3b" : "#22f3c4";
+      }
       if (this.dom["hud-time"]) {
-        this.dom["hud-time"].textContent = formatTime(this.elapsedTime);
+        this.dom["hud-time"].textContent = formatTime(this.timer);
+        this.dom["hud-time"].style.color = this.timer <= 20 ? "#ff3b5c" : "";
       }
       if (this.dom["btn-audio"]) {
         this.dom["btn-audio"].classList.toggle("muted", this.audio.muted);
@@ -876,7 +934,7 @@
       const o = this.optics;
 
       // Ambient menu demo smoothly oscillates around resonance
-      const inMenuDemo = this.state === "menu" || this.state === "levels";
+      const inMenuDemo = this.state === "home" || this.state === "missionSelect";
       const m1Deg = inMenuDemo ? Math.sin(this.animTime * 0.45) * 0.8 : this.controls.m1;
       const m2Deg = inMenuDemo ? Math.cos(this.animTime * 0.35) * 0.7 : this.controls.m2;
       const phaseVal = inMenuDemo
@@ -980,7 +1038,7 @@
       }
 
       // Advance lock progress during active play
-      if (this.state === "playing") {
+      if (this.state === "gameplay") {
         if (o.inResonance) {
           o.isLocking = true;
           o.lockProgress = clamp(o.lockProgress + lvl.lockRate * dt, 0, 1);
@@ -1211,12 +1269,12 @@
         this.updateHUD();
       });
       onClick("btn-reset", () => {
-        if (this.state === "playing" || this.state === "paused") {
+        if (this.state === "gameplay" || this.state === "paused") {
           this.loadLevel(this.levelIndex);
         }
       });
       onClick("btn-pause", () => {
-        if (this.state === "playing") {
+        if (this.state === "gameplay") {
           this.setState("paused");
         } else if (this.state === "paused") {
           this.setState("playing");
@@ -1231,6 +1289,11 @@
         } else {
           this.showVictory();
         }
+      });
+      onClick("btn-retry-fail", () => this.loadLevel(this.levelIndex));
+      onClick("btn-fail-menu", () => {
+        this.renderLevelsGrid();
+        this.setState("missionSelect");
       });
       onClick("btn-replay", () => this.loadLevel(this.levelIndex));
       onClick("btn-victory-menu", () => {
@@ -1264,7 +1327,7 @@
 
       // Pointer drag on optical bench canvas
       this.canvas.addEventListener("pointerdown", (e) => {
-        if (this.state !== "playing") return;
+        if (this.state !== "gameplay") return;
         this.audio.unlock();
         const pt = this.screenToBench(e.clientX, e.clientY);
         const hit = this.hitTestControls(pt.x, pt.y);
@@ -1284,7 +1347,7 @@
       });
 
       this.canvas.addEventListener("pointermove", (e) => {
-        if (this.state !== "playing") {
+        if (this.state !== "gameplay") {
           this.canvas.style.cursor = "default";
           return;
         }
@@ -1333,7 +1396,7 @@
       this.canvas.addEventListener(
         "wheel",
         (e) => {
-          if (this.state !== "playing") return;
+          if (this.state !== "gameplay") return;
           e.preventDefault();
           this.audio.unlock();
           const pt = this.screenToBench(e.clientX, e.clientY);
@@ -1358,19 +1421,19 @@
           return;
         }
         if (e.code === "KeyP" || e.code === "Escape") {
-          if (this.state === "playing") {
+          if (this.state === "gameplay") {
             this.setState("paused");
           } else if (this.state === "paused") {
             this.setState("playing");
           }
           return;
         }
-        if (this.state !== "playing") {
-          if ((e.code === "Enter" || e.code === "Space") && this.state === "menu") {
+        if (this.state !== "gameplay") {
+          if ((e.code === "Enter" || e.code === "Space") && this.state === "home") {
             e.preventDefault();
             this.audio.unlock();
             this.loadLevel(0);
-          } else if ((e.code === "Enter" || e.code === "Space") && this.state === "levelComplete") {
+          } else if ((e.code === "Enter" || e.code === "Space") && this.state === "completed") {
             e.preventDefault();
             if (this.levelIndex < LEVELS.length - 1) {
               this.loadLevel(this.levelIndex + 1);
@@ -1402,7 +1465,7 @@
     },
 
     processHeldKeys(dt) {
-      if (this.state !== "playing") return;
+      if (this.state !== "gameplay") return;
       const key = this.selectedControl;
       const fine = this.activeKeys["ShiftLeft"] || this.activeKeys["ShiftRight"];
       let dir = 0;
@@ -1449,9 +1512,49 @@
     update(dt) {
       this.animTime += dt;
 
-      if (this.state === "playing") {
+      if (this.state === "gameplay") {
         this.elapsedTime += dt;
+        this.timer = Math.max(0, this.timer - dt);
         this.processHeldKeys(dt);
+
+        const lvl = this.currentLevel();
+        if (this.optics.inResonance) {
+          this.pressure = clamp(this.pressure - lvl.pressureReliefRate * dt, 0, 100);
+          this.alignmentStatus = this.optics.lockProgress > 0.7 ? "LOCKED" : "ALIGNED";
+        } else {
+          this.pressure = clamp(this.pressure + lvl.pressureRate * dt, 0, 100);
+          this.alignmentStatus = this.pressure >= 75 ? "CRITICAL" : this.optics.alignment < lvl.alignMin ? "MISALIGNED" : "DRIFTING";
+        }
+        this.activeChannel = this.selectedControl;
+
+        // Emit subtle particle trails along the upper sample arm
+        if (Math.random() < 0.35) {
+          this.particleTrails.push({
+            x: OPTICS_POS.m1.x + 12,
+            y: OPTICS_POS.m1.y + (Math.random() - 0.5) * 6,
+            vx: 160 + Math.random() * 60,
+            vy: (Math.random() - 0.5) * 14,
+            life: 1.0,
+            color: lvl.targetColor,
+          });
+        }
+
+        if (this.timer <= 0) {
+          this.failMission("Mission timer expired before isotope lock was confirmed.");
+        } else if (this.pressure >= 100) {
+          this.failMission("Containment pressure exceeded critical threshold.");
+        }
+      }
+
+      // Update particle trails
+      for (let i = this.particleTrails.length - 1; i >= 0; i -= 1) {
+        const pt = this.particleTrails[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt * 1.4;
+        if (pt.life <= 0 || pt.x > OPTICS_POS.bs2.x) {
+          this.particleTrails.splice(i, 1);
+        }
       }
 
       if (this.lockFlash > 0) {
@@ -1487,11 +1590,19 @@
       // Throttle HUD text updates to ~10 Hz
       if (this.animTime - this.lastUiSync > 0.1) {
         this.lastUiSync = this.animTime;
-        if (this.state === "playing") {
+        if (this.state === "gameplay") {
           this.updateHUD();
           this.syncDockUI();
         }
       }
+    },
+
+    failMission(reason) {
+      this.audio.updateLockHum(0, false, false);
+      if (this.dom["fail-reason"]) {
+        this.dom["fail-reason"].textContent = reason;
+      }
+      this.setState("failed");
     },
 
     /* ------------------------------------------------------------------------
@@ -1839,9 +1950,9 @@
     },
 
     drawSelectionRing(ctx, x, y, radius, key) {
-      const isSelected = this.state === "playing" && this.selectedControl === key;
-      const isHovered = this.state === "playing" && this.hoveredControl === key;
-      const isDragging = this.state === "playing" && this.draggingControl === key;
+      const isSelected = this.state === "gameplay" && this.selectedControl === key;
+      const isHovered = this.state === "gameplay" && this.hoveredControl === key;
+      const isDragging = this.state === "gameplay" && this.draggingControl === key;
 
       if (!isSelected && !isHovered && !isDragging) {
         // Subtle idle interactive indicator ring
@@ -2410,6 +2521,17 @@
     },
 
     drawParticles(ctx) {
+      // Particle trails along active optical channel
+      for (let i = 0; i < this.particleTrails.length; i += 1) {
+        const pt = this.particleTrails[i];
+        ctx.save();
+        ctx.globalAlpha = clamp(pt.life * 0.65, 0, 0.7);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
       for (let i = 0; i < this.particles.length; i += 1) {
         const p = this.particles[i];
         const a = clamp(p.life / p.maxLife, 0, 1);
