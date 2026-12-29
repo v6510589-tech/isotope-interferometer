@@ -1586,6 +1586,11 @@
     },
 
     update(dt) {
+      // Freeze every gameplay & simulation update when paused
+      if (this.state === "paused") {
+        this.audio.updateLockHum(0, false, false);
+        return;
+      }
       this.animTime += dt;
 
       if (this.state === "gameplay") {
