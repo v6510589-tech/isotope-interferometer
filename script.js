@@ -385,6 +385,8 @@
     ripples: [],
     ambientMotes: [],
     lockFlash: 0,
+    collisionCooldown: 0,
+    collisionFlash: 0,
     lastUiSync: 0,
 
     // Cached DOM nodes
@@ -1621,23 +1623,26 @@
         pt.y += pt.vy * dt;
         pt.life -= dt * 0.45;
 
-        // Real gameplay hazard when upper-arm decaying particle strikes the wave splitter
+        // Real gameplay hazard with short collision cooldown to prevent repeated instant damage
         if (
           this.state === "gameplay" &&
           pt.upper &&
           !pt.hit &&
+          this.collisionCooldown <= 0 &&
           Math.abs(pt.x - splitterX) < 16 &&
           Math.abs(pt.y - splitterY) < 22
         ) {
           pt.hit = true;
           pt.life = 0;
+          this.collisionCooldown = 0.65;
+          this.collisionFlash = 1.0;
           this.pressure = clamp(this.pressure + activeLvl.trailHazardPressure, 0, 100);
           this.ripples.push({
             x: splitterX,
             y: splitterY,
             r: 8,
-            maxR: 56,
-            alpha: 0.78,
+            maxR: 64,
+            alpha: 0.9,
             color: "#ff3b5c",
           });
           this.audio.tick();
@@ -1650,6 +1655,12 @@
 
       if (this.lockFlash > 0) {
         this.lockFlash = Math.max(0, this.lockFlash - dt * 2.2);
+      }
+      if (this.collisionCooldown > 0) {
+        this.collisionCooldown = Math.max(0, this.collisionCooldown - dt);
+      }
+      if (this.collisionFlash > 0) {
+        this.collisionFlash = Math.max(0, this.collisionFlash - dt * 3.0);
       }
 
       this.computeOptics(dt);
@@ -1761,6 +1772,16 @@
       if (this.lockFlash > 0) {
         ctx.fillStyle = `rgba(52, 211, 153, ${this.lockFlash * 0.22})`;
         ctx.fillRect(0, 0, BENCH_W, BENCH_H);
+      }
+      if (this.collisionFlash > 0) {
+        ctx.fillStyle = `rgba(255, 59, 92, ${this.collisionFlash * 0.22})`;
+        ctx.fillRect(0, 0, BENCH_W, BENCH_H);
+        ctx.save();
+        ctx.font = '800 13px "Orbitron", Consolas, monospace';
+        ctx.textAlign = "center";
+        ctx.fillStyle = `rgba(255, 95, 120, ${this.collisionFlash})`;
+        ctx.fillText("⚠ HAZARD IMPACT · PRESSURE SPIKE", 376, 82);
+        ctx.restore();
       }
 
       ctx.restore();
