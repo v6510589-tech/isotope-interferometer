@@ -753,48 +753,129 @@ body {
 /* Levels Grid */
 .levels-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
 }
 
 .level-card {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 13px 14px;
+  padding: 14px 15px;
   border-radius: 10px;
-  border: 1px solid var(--border-subtle);
-  background: rgba(13, 25, 42, 0.82);
+  border: 1px solid rgba(59, 130, 246, 0.32);
+  background: rgba(9, 20, 48, 0.86);
   color: var(--text-main);
   text-align: left;
   cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
+  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
 
-.level-card:hover {
+.level-card:hover:not(:disabled) {
   transform: translateY(-2px);
   border-color: var(--cyan);
-  background: rgba(19, 36, 60, 0.92);
+  background: rgba(14, 31, 68, 0.94);
+  box-shadow: 0 8px 22px rgba(0, 229, 255, 0.16);
+}
+
+.level-card.is-locked,
+.level-card:disabled {
+  opacity: 0.56;
+  border-color: rgba(255, 59, 92, 0.32);
+  background: rgba(14, 14, 30, 0.72);
+  cursor: not-allowed;
+}
+
+.level-card.is-completed {
+  border-color: rgba(34, 243, 196, 0.55);
 }
 
 .level-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-size: 10px;
   color: var(--cyan);
 }
 
+.diff-badge {
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: rgba(59, 130, 246, 0.22);
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  color: #93c5fd;
+}
+
+.diff-badge.diff-easy {
+  color: var(--emerald);
+  border-color: rgba(34, 243, 196, 0.45);
+  background: rgba(34, 243, 196, 0.14);
+}
+
+.diff-badge.diff-moderate {
+  color: var(--cyan);
+  border-color: rgba(0, 229, 255, 0.45);
+  background: rgba(0, 229, 255, 0.14);
+}
+
+.diff-badge.diff-hard {
+  color: var(--amber);
+  border-color: rgba(255, 190, 59, 0.45);
+  background: rgba(255, 190, 59, 0.14);
+}
+
+.diff-badge.diff-expert {
+  color: #d8b4fe;
+  border-color: rgba(168, 85, 247, 0.5);
+  background: rgba(168, 85, 247, 0.16);
+}
+
+.diff-badge.diff-extreme {
+  color: #ff6b81;
+  border-color: rgba(255, 59, 92, 0.55);
+  background: rgba(255, 59, 92, 0.16);
+}
+
 .level-card-iso {
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 14px;
   font-weight: 800;
   color: var(--text-main);
 }
 
 .level-card-name {
   font-size: 12px;
+  line-height: 1.35;
   color: var(--text-muted);
+}
+
+.level-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.status-pill {
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--cyan);
+}
+
+.status-pill.locked {
+  color: var(--danger);
+}
+
+.status-pill.done {
+  color: var(--emerald);
 }
 
 .level-card-stars {

@@ -51,16 +51,18 @@
     return r;
   }
 
-  // Handcrafted calibration levels with guaranteed unique 100% purity sweet spots
+  // Exactly five sequential missions — only Level 1 is unlocked initially
   const LEVELS = [
     {
       id: 1,
-      code: "CAL-01",
-      name: "Carbon Split",
+      code: "LEVEL 1",
+      name: "Calibration Chamber",
+      difficulty: "EASY",
+      objective: "Tune phase delay (ΔL) to isolate ¹³C in Port A.",
       targetIso: "¹³C",
       impurityIso: "¹²C",
-      targetColor: "#34d399",
-      impurityColor: "#fbbf24",
+      targetColor: "#22f3c4",
+      impurityColor: "#ffbe3b",
       parTime: 22,
       phaseTarget: 0.34,
       phaseKT: 1.0,
@@ -83,12 +85,14 @@
     },
     {
       id: 2,
-      code: "CAL-02",
-      name: "Lithium Separation",
+      code: "LEVEL 2",
+      name: "Critical Decay",
+      difficulty: "MODERATE",
+      objective: "Align Mirror M1 onto BS2 and isolate pure ⁶Li.",
       targetIso: "⁶Li",
       impurityIso: "⁷Li",
-      targetColor: "#38bdf8",
-      impurityColor: "#f472b6",
+      targetColor: "#00e5ff",
+      impurityColor: "#ff3b5c",
       parTime: 30,
       phaseTarget: -0.28,
       phaseKT: 1.5,
@@ -111,12 +115,14 @@
     },
     {
       id: 3,
-      code: "CAL-03",
-      name: "Uranium Enrichment",
+      code: "LEVEL 3",
+      name: "Phase Crossing",
+      difficulty: "HARD",
+      objective: "Align M1 & M2 and lock the true ²³⁵U null fringe.",
       targetIso: "²³⁵U",
       impurityIso: "²³⁸U",
-      targetColor: "#34d399",
-      impurityColor: "#fb7185",
+      targetColor: "#22f3c4",
+      impurityColor: "#ff3b5c",
       parTime: 38,
       phaseTarget: 0.42,
       phaseKT: 1.5,
@@ -139,12 +145,14 @@
     },
     {
       id: 4,
-      code: "CAL-04",
-      name: "Rubidium Clock",
+      code: "LEVEL 4",
+      name: "Containment Shift",
+      difficulty: "EXPERT",
+      objective: "Match magnetic dispersion (DISP) and stabilize drift.",
       targetIso: "⁸⁷Rb",
       impurityIso: "⁸⁵Rb",
-      targetColor: "#38bdf8",
-      impurityColor: "#fbbf24",
+      targetColor: "#00e5ff",
+      impurityColor: "#ffbe3b",
       parTime: 44,
       phaseTarget: -0.36,
       phaseKT: 1.5,
@@ -167,40 +175,14 @@
     },
     {
       id: 5,
-      code: "CAL-05",
-      name: "Potassium Array",
-      targetIso: "⁴⁰K",
-      impurityIso: "³⁹K",
-      targetColor: "#a78bfa",
-      impurityColor: "#fbbf24",
-      parTime: 48,
-      phaseTarget: 0.22,
-      phaseKT: 1.75,
-      phaseKI: 1.25,
-      upperAtten: 0.42,
-      lockRate: 0.48,
-      lockDecay: 0.3,
-      purityMin: 0.91,
-      alignMin: 0.87,
-      driftAmp: 0.035,
-      driftFreq: 0.3,
-      hint: "Lower the Polarizer (POL) to balance arm brightness and boost fringe visibility!",
-      controls: {
-        m1: { enabled: true, initial: 5.5, target: 0 },
-        m2: { enabled: true, initial: 5.8, target: 0 },
-        phase: { enabled: true, initial: -0.58 },
-        pol: { enabled: true, initial: 0.95 },
-        disp: { enabled: false, initial: 0, target: 0 },
-      },
-    },
-    {
-      id: 6,
-      code: "CAL-06",
-      name: "Caesium Metrology",
+      code: "LEVEL 5",
+      name: "Zero-Point Collapse",
+      difficulty: "EXTREME",
+      objective: "Full reactor calibration: M1, M2, POL, DISP & ΔL.",
       targetIso: "¹³³Cs",
       impurityIso: "¹³⁵Cs",
-      targetColor: "#34d399",
-      impurityColor: "#f472b6",
+      targetColor: "#a855f7",
+      impurityColor: "#ff3b5c",
       parTime: 58,
       phaseTarget: -0.18,
       phaseKT: 1.75,
@@ -300,10 +282,11 @@
     rafId: null,
     initialized: false,
 
-    // Persistent progress
+    // Persistent progress (only Level 1 unlocked initially)
     progress: {
-      stars: [0, 0, 0, 0, 0, 0],
-      bestScore: [0, 0, 0, 0, 0, 0],
+      unlocked: 1,
+      stars: [0, 0, 0, 0, 0],
+      bestScore: [0, 0, 0, 0, 0],
     },
 
     // Live bench control values
@@ -585,6 +568,9 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
+        if (typeof parsed.unlocked === "number") {
+          this.progress.unlocked = clamp(Math.floor(parsed.unlocked), 1, LEVELS.length);
+        }
         if (Array.isArray(parsed.stars) && parsed.stars.length === LEVELS.length) {
           this.progress.stars = parsed.stars.map((n) => clamp(Number(n) || 0, 0, 3));
         }
@@ -705,7 +691,11 @@
     },
 
     loadLevel(index, opts = {}) {
-      this.levelIndex = clamp(index, 0, LEVELS.length - 1);
+      const targetIdx = clamp(index, 0, LEVELS.length - 1);
+      if (!opts.keepState && targetIdx >= this.progress.unlocked) {
+        return;
+      }
+      this.levelIndex = targetIdx;
       const lvl = this.currentLevel();
       this.controls.m1 = lvl.controls.m1.initial;
       this.controls.m2 = lvl.controls.m2.initial;
@@ -837,25 +827,39 @@
       if (!grid) return;
       grid.innerHTML = "";
       LEVELS.forEach((lvl, idx) => {
+        const isUnlocked = idx < this.progress.unlocked;
+        const stars = this.progress.stars[idx] || 0;
+        const isCompleted = stars > 0;
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "level-card";
-        const stars = this.progress.stars[idx] || 0;
+        if (!isUnlocked) {
+          btn.classList.add("is-locked");
+          btn.disabled = true;
+        } else if (isCompleted) {
+          btn.classList.add("is-completed");
+        }
         let starHtml = "";
         for (let s = 1; s <= 3; s += 1) {
           starHtml += `<span class="${s <= stars ? "filled" : ""}">★</span>`;
         }
-        const best = this.progress.bestScore[idx] || 0;
+        const statusText = !isUnlocked ? "LOCKED" : isCompleted ? "COMPLETED" : "AVAILABLE";
+        const statusClass = !isUnlocked ? "locked" : isCompleted ? "done" : "";
+        const diffClass = `diff-${lvl.difficulty.toLowerCase()}`;
         btn.innerHTML = `
           <div class="level-card-top">
             <span>${lvl.code}</span>
-            <span>${best > 0 ? `${best} PTS` : "READY"}</span>
+            <span class="diff-badge ${diffClass}">${lvl.difficulty}</span>
           </div>
-          <div class="level-card-iso" style="color:${lvl.targetColor}">${lvl.targetIso} <span style="font-size:12px;color:#8ea4c0;font-weight:500">/ ${lvl.impurityIso}</span></div>
-          <div class="level-card-name">${lvl.name}</div>
-          <div class="level-card-stars">${starHtml}</div>
+          <div class="level-card-iso" style="color:${isUnlocked ? lvl.targetColor : "#8ea9d6"}">${lvl.name}</div>
+          <div class="level-card-name">${lvl.objective}</div>
+          <div class="level-card-footer">
+            <span class="status-pill ${statusClass}">${statusText}</span>
+            <span class="level-card-stars">${starHtml}</span>
+          </div>
         `;
         btn.addEventListener("click", () => {
+          if (!isUnlocked) return;
           this.audio.unlock();
           this.audio.playClick();
           this.loadLevel(idx);
@@ -1035,6 +1039,9 @@
       if (points > (this.progress.bestScore[this.levelIndex] || 0)) {
         this.progress.bestScore[this.levelIndex] = points;
       }
+      if (this.levelIndex + 2 > this.progress.unlocked) {
+        this.progress.unlocked = Math.min(LEVELS.length, this.levelIndex + 2);
+      }
       this.recalcTotalScore();
       this.saveProgress();
       this.renderLevelsGrid();
@@ -1186,8 +1193,9 @@
         this.updateHUD();
       });
       onClick("btn-clear-data", () => {
-        this.progress.stars = [0, 0, 0, 0, 0, 0];
-        this.progress.bestScore = [0, 0, 0, 0, 0, 0];
+        this.progress.unlocked = 1;
+        this.progress.stars = [0, 0, 0, 0, 0];
+        this.progress.bestScore = [0, 0, 0, 0, 0];
         this.recalcTotalScore();
         this.saveProgress();
         this.renderLevelsGrid();
