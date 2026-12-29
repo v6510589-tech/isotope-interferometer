@@ -1450,13 +1450,33 @@
           return;
         }
 
-        if (e.code === "Tab") {
+        if (e.code === "Tab" || e.code === "KeyQ" || e.code === "KeyE") {
           e.preventDefault();
           const enabled = this.getEnabledControls();
+          if (enabled.length === 0) return;
           const idx = enabled.indexOf(this.selectedControl);
-          const step = e.shiftKey ? -1 : 1;
-          this.selectedControl = enabled[(idx + step + enabled.length) % enabled.length];
+          const step = e.code === "KeyQ" || (e.code === "Tab" && e.shiftKey) ? -1 : 1;
+          const next = enabled[(idx + step + enabled.length) % enabled.length];
+          this.selectedControl = next;
+          this.activeChannel = next;
+          this.audio.playClick();
           this.syncDockUI();
+          return;
+        }
+
+        if (e.code.startsWith("Digit")) {
+          const num = parseInt(e.code.replace("Digit", ""), 10);
+          if (num >= 1 && num <= 5) {
+            const enabled = this.getEnabledControls();
+            const targetKey = enabled[num - 1];
+            if (targetKey) {
+              this.selectedControl = targetKey;
+              this.activeChannel = targetKey;
+              this.audio.playClick();
+              this.syncDockUI();
+            }
+          }
+          return;
         }
       });
 
@@ -1492,8 +1512,8 @@
       // Secondary component tuning with Q/E or UP/DOWN
       const key = this.selectedControl;
       let secDir = 0;
-      if (this.activeKeys["KeyQ"] || this.activeKeys["ArrowDown"] || this.activeKeys["KeyS"]) secDir -= 1;
-      if (this.activeKeys["KeyE"] || this.activeKeys["ArrowUp"] || this.activeKeys["KeyW"]) secDir += 1;
+      if (this.activeKeys["ArrowDown"] || this.activeKeys["KeyS"]) secDir -= 1;
+      if (this.activeKeys["ArrowUp"] || this.activeKeys["KeyW"]) secDir += 1;
 
       if (secDir !== 0 && key !== "phase") {
         const rate =
