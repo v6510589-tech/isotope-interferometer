@@ -1633,6 +1633,7 @@
       ctx.scale(this.scale, this.scale);
 
       this.drawOpticalBreadboard(ctx);
+      this.drawCyclotronChamber(ctx);
       this.drawOpticalRailsAndGuides(ctx);
       this.drawLaserBeams(ctx);
       this.drawOpticalComponents(ctx);
@@ -1712,6 +1713,123 @@
         ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
         ctx.fill();
       });
+    },
+
+    drawCyclotronChamber(ctx) {
+      const cx = 376;
+      const cy = 268;
+      const t = this.animTime;
+      const stress = clamp(this.pressure / 100, 0, 1);
+      const isAlert = stress > 0.7;
+
+      ctx.save();
+      ctx.beginPath();
+      this.drawRoundedRect(ctx, 36, 36, 676, 432, 10);
+      ctx.clip();
+
+      // Core radial reactor glow
+      const coreGrad = ctx.createRadialGradient(cx, cy, 8, cx, cy, 185);
+      coreGrad.addColorStop(0, isAlert ? "rgba(255, 59, 92, 0.24)" : "rgba(0, 229, 255, 0.2)");
+      coreGrad.addColorStop(0.42, isAlert ? "rgba(168, 85, 247, 0.14)" : "rgba(59, 130, 246, 0.12)");
+      coreGrad.addColorStop(0.75, "rgba(168, 85, 247, 0.06)");
+      coreGrad.addColorStop(1, "rgba(3, 8, 22, 0)");
+      ctx.fillStyle = coreGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 185, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Outer dashed polar measurement ring
+      ctx.strokeStyle = "rgba(59, 130, 246, 0.22)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([6, 8]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, 168, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Rotating segmented cyclotron reactor ring (outer)
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t * 0.24);
+      for (let i = 0; i < 6; i += 1) {
+        const a0 = (i * Math.PI) / 3 + 0.08;
+        const a1 = a0 + 0.72;
+        ctx.strokeStyle = i % 2 === 0 ? "rgba(0, 229, 255, 0.34)" : "rgba(168, 85, 247, 0.32)";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 146, a0, a1);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Counter-rotating inner containment ring with orbiting energy arcs
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-t * 0.42);
+      ctx.lineWidth = 2.6;
+      for (let i = 0; i < 3; i += 1) {
+        const a0 = (i * Math.PI * 2) / 3;
+        ctx.strokeStyle = isAlert ? "rgba(255, 59, 92, 0.65)" : "rgba(0, 229, 255, 0.55)";
+        ctx.shadowColor = isAlert ? "#ff3b5c" : "#00e5ff";
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(0, 0, 96, a0, a0 + 1.05);
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+      ctx.restore();
+
+      // Inner pulsing plasma ring
+      const pulseR = 46 + Math.sin(t * 3.4) * 4;
+      ctx.strokeStyle = isAlert ? "rgba(255, 59, 92, 0.55)" : "rgba(168, 85, 247, 0.52)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Radial degree tick marks around the cyclotron compass
+      ctx.strokeStyle = "rgba(142, 169, 214, 0.25)";
+      ctx.lineWidth = 1;
+      for (let deg = 0; deg < 360; deg += 15) {
+        const rad = (deg * Math.PI) / 180;
+        const r0 = deg % 45 === 0 ? 156 : 162;
+        const r1 = 170;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(rad) * r0, cy + Math.sin(rad) * r0);
+        ctx.lineTo(cx + Math.cos(rad) * r1, cy + Math.sin(rad) * r1);
+        ctx.stroke();
+      }
+
+      // Containment energy channels linking core to optical nodes
+      const nodes = [OPTICS_POS.bs1, OPTICS_POS.m1, OPTICS_POS.m2, OPTICS_POS.bs2];
+      nodes.forEach((n, idx) => {
+        ctx.strokeStyle = idx % 2 === 0 ? "rgba(0, 229, 255, 0.14)" : "rgba(168, 85, 247, 0.14)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(n.x, n.y);
+        ctx.stroke();
+      });
+
+      // Glowing target zone reticle around Port A collector
+      const tx = OPTICS_POS.portA.x;
+      const ty = OPTICS_POS.portA.y;
+      const tPulse = 1 + Math.sin(t * 4) * 0.08;
+      ctx.strokeStyle = this.optics.inResonance
+        ? "rgba(34, 243, 196, 0.5)"
+        : "rgba(0, 229, 255, 0.22)";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(tx, ty, 34 * tPulse, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Central cyclotron label
+      ctx.font = '700 8px "Orbitron", Consolas, monospace';
+      ctx.textAlign = "center";
+      ctx.fillStyle = isAlert ? "rgba(255, 95, 120, 0.85)" : "rgba(0, 229, 255, 0.65)";
+      ctx.fillText(isAlert ? "CORE WARNING" : "CYCLOTRON CORE", cx, cy + 3);
+
+      ctx.restore();
     },
 
     drawOpticalRailsAndGuides(ctx) {
