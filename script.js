@@ -333,6 +333,7 @@
     selectedControl: "phase",
     hoveredControl: null,
     draggingControl: null,
+    splitterMoveDir: 0,
     dragStartPointer: { x: 0, y: 0 },
     dragStartValue: 0,
     activeKeys: {},
@@ -1465,25 +1466,41 @@
     },
 
     processHeldKeys(dt) {
-      if (this.state !== "gameplay") return;
-      const key = this.selectedControl;
+      if (this.state !== "gameplay") {
+        this.splitterMoveDir = 0;
+        return;
+      }
       const fine = this.activeKeys["ShiftLeft"] || this.activeKeys["ShiftRight"];
-      let dir = 0;
-      if (this.activeKeys["ArrowLeft"] || this.activeKeys["KeyA"] || this.activeKeys["KeyQ"]) dir -= 1;
-      if (this.activeKeys["ArrowRight"] || this.activeKeys["KeyD"] || this.activeKeys["KeyE"]) dir += 1;
-      if (this.activeKeys["ArrowUp"] || this.activeKeys["KeyW"]) dir += 1;
-      if (this.activeKeys["ArrowDown"] || this.activeKeys["KeyS"]) dir -= 1;
 
-      if (dir !== 0) {
+      // Real player-controlled horizontal wave-splitter movement (LEFT/RIGHT or A/D)
+      let moveDir = 0;
+      if (this.activeKeys["ArrowLeft"] || this.activeKeys["KeyA"]) moveDir -= 1;
+      if (this.activeKeys["ArrowRight"] || this.activeKeys["KeyD"]) moveDir += 1;
+      this.splitterMoveDir = moveDir;
+
+      if (moveDir !== 0) {
+        const rate = fine ? 0.22 : 0.68;
+        // Strictly clamp within playable channel [-1, 1] with zero auto-alignment
+        const nextPos = clamp(this.controls.phase + moveDir * rate * dt, -1, 1);
+        if (Math.abs(nextPos - this.controls.phase) > 0.0001) {
+          this.controls.phase = nextPos;
+          this.audio.tick();
+          this.syncDockUI();
+        }
+      }
+
+      // Secondary component tuning with Q/E or UP/DOWN
+      const key = this.selectedControl;
+      let secDir = 0;
+      if (this.activeKeys["KeyQ"] || this.activeKeys["ArrowDown"] || this.activeKeys["KeyS"]) secDir -= 1;
+      if (this.activeKeys["KeyE"] || this.activeKeys["ArrowUp"] || this.activeKeys["KeyW"]) secDir += 1;
+
+      if (secDir !== 0 && key !== "phase") {
         const rate =
           key === "m1" || key === "m2"
             ? fine
               ? 2.2
               : 7.5
-            : key === "phase"
-            ? fine
-              ? 0.16
-              : 0.55
             : key === "pol"
             ? fine
               ? 0.16
@@ -1491,7 +1508,7 @@
             : fine
             ? 0.22
             : 0.72;
-        this.setControlValue(key, this.controls[key] + dir * rate * dt);
+        this.setControlValue(key, this.controls[key] + secDir * rate * dt);
       }
     },
 
@@ -2247,16 +2264,28 @@
 
     drawPhaseStage(ctx, x, y, enabled) {
       const stageX = x + this.controls.phase * 36;
+      const moving = this.splitterMoveDir;
       if (enabled) {
         this.drawSelectionRing(ctx, stageX, y, 32, "phase");
       }
 
+      // Playable channel boundary stops (left & right limits)
       ctx.save();
-      // Optical glass wedge
+      ctx.fillStyle = "rgba(168, 85, 247, 0.55)";
+      ctx.fillRect(x - 54, y + 26, 4, 16);
+      ctx.fillRect(x + 50, y + 26, 4, 16);
+      ctx.restore();
+
+      ctx.save();
+      // Optical glass wedge / player-controlled wave splitter
       ctx.translate(stageX, y);
-      ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
-      ctx.strokeStyle = this.optics.inResonance ? "#34d399" : "#38bdf8";
-      ctx.lineWidth = 1.8;
+      ctx.fillStyle = moving !== 0 ? "rgba(0, 229, 255, 0.36)" : "rgba(56, 189, 248, 0.22)";
+      ctx.strokeStyle = this.optics.inResonance ? "#22f3c4" : moving !== 0 ? "#00e5ff" : "#38bdf8";
+      ctx.lineWidth = moving !== 0 ? 2.4 : 1.8;
+      if (moving !== 0) {
+        ctx.shadowColor = "#00e5ff";
+        ctx.shadowBlur = 12;
+      }
       ctx.beginPath();
       ctx.moveTo(-14, -22);
       ctx.lineTo(14, -14);
@@ -2265,9 +2294,18 @@
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Directional movement feedback chevrons
+      if (moving !== 0) {
+        ctx.fillStyle = "#00e5ff";
+        ctx.font = '700 12px "Orbitron", monospace';
+        ctx.textAlign = "center";
+        ctx.fillText(moving < 0 ? "◀" : "▶", moving < 0 ? -24 : 24, 5);
+      }
 
       // Micrometer handle peg
-      ctx.fillStyle = "#38bdf8";
+      ctx.fillStyle = "#00e5ff";
       ctx.fillRect(-3, 22, 6, 12);
       ctx.beginPath();
       ctx.arc(0, 34, 5, 0, Math.PI * 2);
@@ -2276,10 +2314,10 @@
 
       // Label above stage
       ctx.save();
-      ctx.font = '700 9px "Cascadia Mono", Consolas, monospace';
-      ctx.fillStyle = enabled ? "#38bdf8" : "#8ea4c0";
+      ctx.font = '700 9px "Orbitron", Consolas, monospace';
+      ctx.fillStyle = enabled ? "#00e5ff" : "#8ea4c0";
       ctx.textAlign = "center";
-      ctx.fillText(`ΔL STAGE ${this.controls.phase >= 0 ? "+" : ""}${this.controls.phase.toFixed(2)}λ`, x, y - 34);
+      ctx.fillText(`ΔL SPLITTER ${this.controls.phase >= 0 ? "+" : ""}${this.controls.phase.toFixed(2)}λ`, x, y - 34);
       ctx.restore();
     },
 
