@@ -1567,7 +1567,9 @@
           this.pressure = clamp(this.pressure - lvl.pressureReliefRate * dt, 0, 100);
           this.alignmentStatus = this.optics.lockProgress > 0.7 ? "LOCKED" : "ALIGNED";
         } else {
-          this.pressure = clamp(this.pressure + lvl.pressureRate * dt, 0, 100);
+          // Continuously increase pressure according to level's pressureRate and current interference
+          const interfMultiplier = 1 + this.optics.interference * 1.4;
+          this.pressure = clamp(this.pressure + lvl.pressureRate * interfMultiplier * dt, 0, 100);
           this.alignmentStatus = this.pressure >= 75 ? "CRITICAL" : this.optics.alignment < lvl.alignMin ? "MISALIGNED" : "DRIFTING";
         }
         this.activeChannel = this.selectedControl;
@@ -1893,11 +1895,34 @@
       ctx.arc(tx, ty, 34 * tPulse, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Central cyclotron label
-      ctx.font = '700 8px "Orbitron", Consolas, monospace';
+      // Live Central Containment Pressure Gauge inside the Cyclotron Core
+      const gR = 34;
+      const gColor = stress >= 0.75 ? "#ff3b5c" : stress >= 0.45 ? "#ffbe3b" : "#00e5ff";
+      ctx.strokeStyle = "rgba(142, 169, 214, 0.2)";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, gR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = gColor;
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = "round";
+      if (stress >= 0.7) {
+        ctx.shadowColor = "#ff3b5c";
+        ctx.shadowBlur = 10 + Math.sin(t * 10) * 6;
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, gR, -Math.PI / 2, -Math.PI / 2 + stress * Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.font = '800 13px "Orbitron", Consolas, monospace';
       ctx.textAlign = "center";
-      ctx.fillStyle = isAlert ? "rgba(255, 95, 120, 0.85)" : "rgba(0, 229, 255, 0.65)";
-      ctx.fillText(isAlert ? "CORE WARNING" : "CYCLOTRON CORE", cx, cy + 3);
+      ctx.fillStyle = gColor;
+      ctx.fillText(`${Math.round(this.pressure)}%`, cx, cy + 3);
+      ctx.font = '700 6.5px "Orbitron", Consolas, monospace';
+      ctx.fillStyle = isAlert ? "#ff6b81" : "rgba(142, 169, 214, 0.85)";
+      ctx.fillText(isAlert ? "CRITICAL" : "PRESSURE", cx, cy + 15);
 
       ctx.restore();
     },
