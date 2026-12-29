@@ -572,6 +572,7 @@
         "audio-wave",
         "btn-reset",
         "btn-pause",
+        "btn-menu",
         "control-dock",
         "dock-tag",
         "dock-desc",
@@ -874,7 +875,7 @@
     updateHUD() {
       const lvl = this.currentLevel();
       if (this.dom["hud-stage-name"]) {
-        this.dom["hud-stage-name"].textContent = `${lvl.code} · ${lvl.targetIso} / ${lvl.impurityIso} ${lvl.name}`;
+        this.dom["hud-stage-name"].textContent = `${lvl.code} · ${lvl.difficulty} · ${lvl.name}`;
       }
       if (this.dom["hud-isotope"]) {
         this.dom["hud-isotope"].textContent = lvl.targetIso;
@@ -1312,6 +1313,7 @@
           this.setState("playing");
         }
       });
+      onClick("btn-menu", () => this.setState("home"));
       onClick("btn-resume", () => this.setState("playing"));
       onClick("btn-pause-reset", () => this.loadLevel(this.levelIndex));
       onClick("btn-pause-menu", () => this.setState("menu"));
