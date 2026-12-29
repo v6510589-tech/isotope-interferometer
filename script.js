@@ -1729,16 +1729,6 @@
       if (this.stabilizeCooldown > 0) {
         this.stabilizeCooldown = Math.max(0, this.stabilizeCooldown - dt);
       }
-      if (this.collisionFlash > 0) {
-        ctx.fillStyle = `rgba(255, 59, 92, ${this.collisionFlash * 0.22})`;
-        ctx.fillRect(0, 0, BENCH_W, BENCH_H);
-        ctx.save();
-        ctx.font = '800 13px "Orbitron", Consolas, monospace';
-        ctx.textAlign = "center";
-        ctx.fillStyle = `rgba(255, 95, 120, ${this.collisionFlash})`;
-        ctx.fillText("⚠ HAZARD IMPACT · PRESSURE SPIKE", 376, 82);
-        ctx.restore();
-      }
       if (this.stabilizeFlash > 0) {
         this.stabilizeFlash = Math.max(0, this.stabilizeFlash - dt * 2.4);
       }
