@@ -2263,27 +2263,64 @@
     },
 
     drawPhaseStage(ctx, x, y, enabled) {
+      const lvl = this.currentLevel();
       const stageX = x + this.controls.phase * 36;
+      const targetX = x + lvl.phaseTarget * 36;
       const moving = this.splitterMoveDir;
+      const err = Math.abs(this.controls.phase - lvl.phaseTarget);
+      const zoneHalf = 0.08; // tolerance window
+      const inZone = err <= zoneHalf;
+      const alignPct = clamp(1 - err / 0.85, 0, 1);
+
       if (enabled) {
         this.drawSelectionRing(ctx, stageX, y, 32, "phase");
       }
 
-      // Playable channel boundary stops (left & right limits)
+      // Visible Target Alignment Zone on the containment rail
       ctx.save();
+      const zw = zoneHalf * 2 * 36 + 16;
+      ctx.fillStyle = inZone ? "rgba(34, 243, 196, 0.2)" : "rgba(255, 59, 92, 0.14)";
+      ctx.strokeStyle = inZone ? "#22f3c4" : "rgba(255, 190, 59, 0.75)";
+      ctx.lineWidth = inZone ? 2 : 1.3;
+      ctx.setLineDash(inZone ? [] : [4, 3]);
+      this.drawRoundedRect(ctx, targetX - zw / 2, y - 26, zw, 52, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Target zone top marker label
+      ctx.font = '700 7px "Orbitron", Consolas, monospace';
+      ctx.textAlign = "center";
+      ctx.fillStyle = inZone ? "#22f3c4" : "#ffbe3b";
+      ctx.fillText(inZone ? "LOCKED" : "TARGET", targetX, y + 48);
+
+      // Playable channel boundary stops (left & right limits)
       ctx.fillStyle = "rgba(168, 85, 247, 0.55)";
       ctx.fillRect(x - 54, y + 26, 4, 16);
       ctx.fillRect(x + 50, y + 26, 4, 16);
+
+      // Alignment progress bar beneath rail
+      const barW = 100;
+      const barX = x - barW / 2;
+      const barY = y + 54;
+      ctx.fillStyle = "rgba(15, 28, 46, 0.9)";
+      ctx.fillRect(barX, barY, barW, 4);
+      ctx.fillStyle = inZone ? "#22f3c4" : alignPct > 0.6 ? "#ffbe3b" : "#ff3b5c";
+      ctx.fillRect(barX, barY, barW * alignPct, 4);
       ctx.restore();
 
       ctx.save();
       // Optical glass wedge / player-controlled wave splitter
       ctx.translate(stageX, y);
-      ctx.fillStyle = moving !== 0 ? "rgba(0, 229, 255, 0.36)" : "rgba(56, 189, 248, 0.22)";
-      ctx.strokeStyle = this.optics.inResonance ? "#22f3c4" : moving !== 0 ? "#00e5ff" : "#38bdf8";
-      ctx.lineWidth = moving !== 0 ? 2.4 : 1.8;
-      if (moving !== 0) {
-        ctx.shadowColor = "#00e5ff";
+      ctx.fillStyle = inZone
+        ? "rgba(34, 243, 196, 0.34)"
+        : moving !== 0
+        ? "rgba(0, 229, 255, 0.36)"
+        : "rgba(56, 189, 248, 0.22)";
+      ctx.strokeStyle = inZone ? "#22f3c4" : moving !== 0 ? "#00e5ff" : "#ff3b5c";
+      ctx.lineWidth = moving !== 0 || inZone ? 2.4 : 1.8;
+      if (moving !== 0 || inZone) {
+        ctx.shadowColor = inZone ? "#22f3c4" : "#00e5ff";
         ctx.shadowBlur = 12;
       }
       ctx.beginPath();
@@ -2305,7 +2342,7 @@
       }
 
       // Micrometer handle peg
-      ctx.fillStyle = "#00e5ff";
+      ctx.fillStyle = inZone ? "#22f3c4" : "#00e5ff";
       ctx.fillRect(-3, 22, 6, 12);
       ctx.beginPath();
       ctx.arc(0, 34, 5, 0, Math.PI * 2);
@@ -2315,7 +2352,7 @@
       // Label above stage
       ctx.save();
       ctx.font = '700 9px "Orbitron", Consolas, monospace';
-      ctx.fillStyle = enabled ? "#00e5ff" : "#8ea4c0";
+      ctx.fillStyle = inZone ? "#22f3c4" : enabled ? "#00e5ff" : "#8ea4c0";
       ctx.textAlign = "center";
       ctx.fillText(`ΔL SPLITTER ${this.controls.phase >= 0 ? "+" : ""}${this.controls.phase.toFixed(2)}λ`, x, y - 34);
       ctx.restore();
