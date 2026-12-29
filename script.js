@@ -353,6 +353,7 @@
       impurityA: 1,
       impurityB: 0,
       purity: 0.5,
+      interference: 0,
       dispMatch: 1,
       driftOffset: 0,
       lockProgress: 0,
@@ -366,6 +367,7 @@
 
     // Visual effects
     particles: [],
+    ripples: [],
     ambientMotes: [],
     lockFlash: 0,
     lastUiSync: 0,
@@ -990,6 +992,12 @@
       o.phaseTarget = wrapAngleRad(phiTarget);
       o.phaseImpurity = wrapAngleRad(phiImpurity);
 
+      // Dynamic destructive ripple interference from actual splitter-to-target alignment
+      const splitterErr = clamp(Math.abs(phaseVal - lvl.phaseTarget) / 0.85, 0, 1);
+      const alignErr = 1 - o.alignment;
+      const dispErrNorm = lvl.controls.disp.enabled ? 1 - o.dispMatch : 0;
+      o.interference = clamp(splitterErr * 0.6 + alignErr * 0.25 + dispErrNorm * 0.15, 0, 1);
+
       // Output Port A (constructive for Target, destructive for Impurity)
       // Scale smoothly by alignment so stray beams visibly drop detector signal
       const sigGain = 0.08 + 0.92 * o.alignment;
@@ -1611,6 +1619,30 @@
         if (m.y > BENCH_H) m.y = 0;
       }
 
+      // Spawn dynamic destructive interference ripples proportional to misalignment
+      if (this.state === "gameplay" && this.optics.interference > 0.08) {
+        const spawnProb = 0.04 + this.optics.interference * 0.28;
+        if (Math.random() < spawnProb) {
+          const sx = OPTICS_POS.phase.x + this.controls.phase * 36;
+          this.ripples.push({
+            x: Math.random() < 0.65 ? sx : OPTICS_POS.bs2.x,
+            y: OPTICS_POS.phase.y,
+            r: 8,
+            maxR: 38 + this.optics.interference * 78,
+            alpha: 0.28 + this.optics.interference * 0.52,
+            color: this.optics.interference > 0.55 ? "#ff3b5c" : "#ffbe3b",
+          });
+        }
+      }
+      for (let i = this.ripples.length - 1; i >= 0; i -= 1) {
+        const rp = this.ripples[i];
+        rp.r += (36 + this.optics.interference * 64) * dt;
+        rp.alpha -= dt * 0.9;
+        if (rp.alpha <= 0 || rp.r >= rp.maxR) {
+          this.ripples.splice(i, 1);
+        }
+      }
+
       // Active particles
       for (let i = this.particles.length - 1; i >= 0; i -= 1) {
         const p = this.particles[i];
@@ -1677,6 +1709,7 @@
       this.drawDetectors(ctx);
       this.drawMetrologyScope(ctx);
       this.drawParticles(ctx);
+      this.drawInterferenceRipples(ctx);
       this.drawBenchFooterHint(ctx);
 
       if (this.lockFlash > 0) {
@@ -2758,6 +2791,20 @@
       }
     },
 
+    drawInterferenceRipples(ctx) {
+      for (let i = 0; i < this.ripples.length; i += 1) {
+        const rp = this.ripples[i];
+        ctx.save();
+        ctx.globalAlpha = clamp(rp.alpha, 0, 0.85);
+        ctx.strokeStyle = rp.color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    },
+
     drawBenchFooterHint(ctx) {
       const lvl = this.currentLevel();
       ctx.save();
@@ -2766,11 +2813,11 @@
       ctx.textAlign = "left";
       ctx.fillText(`OBJECTIVE · ${lvl.hint}`, 44, 502);
 
-      ctx.font = '700 10px "Cascadia Mono", Consolas, monospace';
-      ctx.fillStyle = "rgba(56, 189, 248, 0.72)";
+      ctx.font = '700 10px "Orbitron", Consolas, monospace';
+      ctx.fillStyle = this.optics.interference > 0.55 ? "#ff3b5c" : this.optics.interference > 0.25 ? "#ffbe3b" : "#22f3c4";
       ctx.textAlign = "right";
       ctx.fillText(
-        `Δφ ${((this.optics.phaseTarget * 180) / Math.PI).toFixed(0)}°`,
+        `INTERF ${Math.round(this.optics.interference * 100)}%  ·  Δφ ${((this.optics.phaseTarget * 180) / Math.PI).toFixed(0)}°`,
         BENCH_W - 44,
         502
       );
