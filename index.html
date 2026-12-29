@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="G0682 Isotope Interferometer — precision optical bench HTML5 Canvas puzzle game.">
+  <title>G0692-TSOTOPE INTERFEROMETER</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23050a1c'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%2300e5ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23a855f7'/%3E%3Cline x1='4' y1='16' x2='28' y2='16' stroke='%2300e5ff' stroke-width='1.5' stroke-opacity='0.75'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Compact Lab HUD -->
+    <header id="hud-top" class="hud-top" aria-label="Instrument status bar">
+      <div class="hud-brand">
+        <span class="unit-badge">G0692</span>
+        <div class="brand-text">
+          <h1 class="brand-title">G0692-TSOTOPE INTERFEROMETER</h1>
+          <span id="hud-stage-name" class="brand-sub">CAL-01 · ¹³C / ¹²C Carbon Split</span>
+        </div>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="metric-chip">
+          <span class="metric-label">ISOTOPE</span>
+          <span id="hud-isotope" class="metric-value accent-emerald">¹³C</span>
+        </div>
+        <div class="metric-chip">
+          <span class="metric-label">STAGE</span>
+          <span id="hud-level" class="metric-value">1 / 6</span>
+        </div>
+        <div class="metric-chip">
+          <span class="metric-label">SCORE</span>
+          <span id="hud-score" class="metric-value accent-cyan">0000</span>
+        </div>
+        <div class="metric-chip timer-chip">
+          <span class="metric-label">TIME</span>
+          <span id="hud-time" class="metric-value">00:00</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-audio" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle audio">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor"></path>
+            <path id="audio-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+          </svg>
+        </button>
+        <button id="btn-reset" class="icon-btn" type="button" title="Reset Bench (R)" aria-label="Reset current stage">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M3 3v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause (P)" aria-label="Pause game">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"></rect>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Responsive Canvas Viewport -->
+    <main id="stage-wrap" class="stage-wrap">
+      <canvas id="game-canvas" width="1000" height="560" aria-label="G0682 Isotope Interferometer optical bench canvas">
+        Your browser does not support HTML5 Canvas.
+      </canvas>
+
+      <!-- Precision Control Footer (Synced with Selected Optical Element) -->
+      <div id="control-dock" class="control-dock hidden" aria-label="Selected component fine tuning">
+        <div class="dock-left">
+          <span id="dock-tag" class="dock-tag">PHASE</span>
+          <span id="dock-desc" class="dock-desc">Drag on bench or tune micrometer</span>
+        </div>
+        <div class="dock-slider-wrap">
+          <button id="dock-dec" class="nudge-btn" type="button" aria-label="Decrease value">−</button>
+          <input id="dock-slider" class="dock-slider" type="range" min="-100" max="100" step="0.5" value="0" aria-label="Fine tuning slider">
+          <button id="dock-inc" class="nudge-btn" type="button" aria-label="Increase value">+</button>
+          <span id="dock-value" class="dock-value">0.00</span>
+        </div>
+        <div class="dock-components" id="dock-tabs" role="tablist" aria-label="Optical elements"></div>
+      </div>
+
+      <!-- Start / Title Overlay -->
+      <section id="overlay-menu" class="overlay-card-wrap" aria-label="Start screen">
+        <div class="overlay-panel menu-panel">
+          <div class="menu-eyebrow">DEEP SPACE QUANTUM METROLOGY · REACTOR UNIT G0692</div>
+          <h2 class="menu-title">G0692-TSOTOPE<br><span>INTERFEROMETER</span></h2>
+          <p class="menu-lead">
+            Align the Mach-Zehnder optics, balance arm visibility, and dial the optical path delay so the
+            <strong>target isotope</strong> locks into Port A while impurities cancel out.
+          </p>
+          <div class="menu-actions">
+            <button id="btn-start" class="btn-primary" type="button">INITIALIZE BENCH</button>
+            <button id="btn-levels" class="btn-secondary" type="button">CALIBRATION STAGES</button>
+          </div>
+          <div class="menu-hints">
+            <span><kbd>Drag</kbd> Optics</span>
+            <span><kbd>Wheel</kbd> Fine Tune</span>
+            <span><kbd>A/D</kbd> Adjust</span>
+            <span><kbd>Shift</kbd> Vernier</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Select Overlay -->
+      <section id="overlay-levels" class="overlay-card-wrap hidden" aria-label="Select calibration stage">
+        <div class="overlay-panel levels-panel">
+          <div class="panel-header">
+            <div>
+              <div class="menu-eyebrow">CALIBRATION QUEUE</div>
+              <h2 class="panel-title">Select Isotope Run</h2>
+            </div>
+            <button id="btn-levels-back" class="btn-ghost" type="button">BACK</button>
+          </div>
+          <div id="levels-grid" class="levels-grid"></div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="overlay-pause" class="overlay-card-wrap hidden" aria-label="Game paused">
+        <div class="overlay-panel compact-panel">
+          <div class="menu-eyebrow">BEAM SHUTTER ENGAGED</div>
+          <h2 class="panel-title">Bench Paused</h2>
+          <div class="panel-actions">
+            <button id="btn-resume" class="btn-primary" type="button">RESUME RUN</button>
+            <button id="btn-pause-reset" class="btn-secondary" type="button">RESET STAGE</button>
+            <button id="btn-pause-menu" class="btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Complete Overlay -->
+      <section id="overlay-complete" class="overlay-card-wrap hidden" aria-label="Calibration complete">
+        <div class="overlay-panel compact-panel">
+          <div class="menu-eyebrow accent-emerald">SIGNAL LOCK CONFIRMED</div>
+          <h2 id="complete-title" class="panel-title">¹³C Isolated</h2>
+          <div id="complete-stars" class="stars-row" aria-label="Precision rating"></div>
+          <div class="result-grid">
+            <div class="result-box">
+              <span class="result-label">PURITY</span>
+              <span id="complete-purity" class="result-value accent-emerald">99.2%</span>
+            </div>
+            <div class="result-box">
+              <span class="result-label">VISIBILITY</span>
+              <span id="complete-vis" class="result-value accent-cyan">98.5%</span>
+            </div>
+            <div class="result-box">
+              <span class="result-label">TIME</span>
+              <span id="complete-time" class="result-value">00:14</span>
+            </div>
+            <div class="result-box">
+              <span class="result-label">POINTS</span>
+              <span id="complete-points" class="result-value accent-amber">+1250</span>
+            </div>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-next" class="btn-primary" type="button">NEXT STAGE</button>
+            <button id="btn-replay" class="btn-secondary" type="button">RE-CALIBRATE</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Victory / All Stages Complete Overlay -->
+      <section id="overlay-victory" class="overlay-card-wrap hidden" aria-label="All stages calibrated">
+        <div class="overlay-panel compact-panel">
+          <div class="menu-eyebrow accent-emerald">G0692 FULL SUITE VERIFIED</div>
+          <h2 class="panel-title">Lab Calibration Complete</h2>
+          <p class="menu-lead compact-lead">
+            All six isotope separations locked cleanly within tolerance.
+          </p>
+          <div class="result-grid two-col">
+            <div class="result-box">
+              <span class="result-label">TOTAL SCORE</span>
+              <span id="victory-score" class="result-value accent-cyan">0</span>
+            </div>
+            <div class="result-box">
+              <span class="result-label">PRECISION STARS</span>
+              <span id="victory-stars" class="result-value accent-amber">0 / 18</span>
+            </div>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-victory-menu" class="btn-primary" type="button">STAGE SELECT</button>
+            <button id="btn-victory-restart" class="btn-secondary" type="button">RUN AGAIN</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
