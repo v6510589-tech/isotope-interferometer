@@ -68,6 +68,9 @@
       basePressure: 10,
       pressureRate: 0.9,
       pressureReliefRate: 4.5,
+      trailSpeed: 120,
+      trailSpawnRate: 0.08,
+      trailHazardPressure: 3.5,
       phaseTarget: 0.34,
       phaseKT: 1.0,
       phaseKI: 0.5,
@@ -103,6 +106,9 @@
       basePressure: 16,
       pressureRate: 1.4,
       pressureReliefRate: 4.0,
+      trailSpeed: 155,
+      trailSpawnRate: 0.13,
+      trailHazardPressure: 5.0,
       phaseTarget: -0.28,
       phaseKT: 1.5,
       phaseKI: 1.0,
@@ -138,6 +144,9 @@
       basePressure: 22,
       pressureRate: 1.8,
       pressureReliefRate: 3.8,
+      trailSpeed: 190,
+      trailSpawnRate: 0.18,
+      trailHazardPressure: 6.5,
       phaseTarget: 0.42,
       phaseKT: 1.5,
       phaseKI: 1.0,
@@ -173,6 +182,9 @@
       basePressure: 28,
       pressureRate: 2.2,
       pressureReliefRate: 3.6,
+      trailSpeed: 225,
+      trailSpawnRate: 0.24,
+      trailHazardPressure: 8.0,
       phaseTarget: -0.36,
       phaseKT: 1.5,
       phaseKI: 1.0,
@@ -208,6 +220,9 @@
       basePressure: 34,
       pressureRate: 2.6,
       pressureReliefRate: 3.5,
+      trailSpeed: 265,
+      trailSpawnRate: 0.3,
+      trailHazardPressure: 10.0,
       phaseTarget: -0.18,
       phaseKT: 1.75,
       phaseKI: 1.25,
@@ -1574,15 +1589,18 @@
         }
         this.activeChannel = this.selectedControl;
 
-        // Emit subtle particle trails along the upper sample arm
-        if (Math.random() < 0.35) {
+        // Spawn moving decaying particle trail hazards scaled by level difficulty
+        if (Math.random() < lvl.trailSpawnRate * dt * 16) {
+          const upper = Math.random() < 0.78;
           this.particleTrails.push({
-            x: OPTICS_POS.m1.x + 12,
-            y: OPTICS_POS.m1.y + (Math.random() - 0.5) * 6,
-            vx: 160 + Math.random() * 60,
-            vy: (Math.random() - 0.5) * 14,
+            x: upper ? OPTICS_POS.m1.x + 12 : OPTICS_POS.bs1.x + 12,
+            y: (upper ? OPTICS_POS.m1.y : OPTICS_POS.bs1.y) + (Math.random() - 0.5) * 14,
+            vx: lvl.trailSpeed + (Math.random() - 0.5) * 36,
+            vy: (Math.random() - 0.5) * 12,
             life: 1.0,
-            color: lvl.targetColor,
+            upper,
+            hit: false,
+            color: upper ? "#ff3b5c" : "#a855f7",
           });
         }
 
@@ -1593,12 +1611,38 @@
         }
       }
 
-      // Update particle trails
+      // Update moving decaying particle trails & check wave-splitter hazard collision
+      const splitterX = OPTICS_POS.phase.x + this.controls.phase * 36;
+      const splitterY = OPTICS_POS.phase.y;
+      const activeLvl = this.currentLevel();
       for (let i = this.particleTrails.length - 1; i >= 0; i -= 1) {
         const pt = this.particleTrails[i];
         pt.x += pt.vx * dt;
         pt.y += pt.vy * dt;
-        pt.life -= dt * 1.4;
+        pt.life -= dt * 0.45;
+
+        // Real gameplay hazard when upper-arm decaying particle strikes the wave splitter
+        if (
+          this.state === "gameplay" &&
+          pt.upper &&
+          !pt.hit &&
+          Math.abs(pt.x - splitterX) < 16 &&
+          Math.abs(pt.y - splitterY) < 22
+        ) {
+          pt.hit = true;
+          pt.life = 0;
+          this.pressure = clamp(this.pressure + activeLvl.trailHazardPressure, 0, 100);
+          this.ripples.push({
+            x: splitterX,
+            y: splitterY,
+            r: 8,
+            maxR: 56,
+            alpha: 0.78,
+            color: "#ff3b5c",
+          });
+          this.audio.tick();
+        }
+
         if (pt.life <= 0 || pt.x > OPTICS_POS.bs2.x) {
           this.particleTrails.splice(i, 1);
         }
@@ -2792,14 +2836,24 @@
     },
 
     drawParticles(ctx) {
-      // Particle trails along active optical channel
+      // Moving decaying particle trail hazards with glowing comet tails
       for (let i = 0; i < this.particleTrails.length; i += 1) {
         const pt = this.particleTrails[i];
+        const a = clamp(pt.life, 0, 1);
         ctx.save();
-        ctx.globalAlpha = clamp(pt.life * 0.65, 0, 0.7);
-        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = a * 0.55;
+        ctx.strokeStyle = pt.color;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 1.8, 0, Math.PI * 2);
+        ctx.moveTo(pt.x - 16, pt.y);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+
+        ctx.globalAlpha = a * 0.92;
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
