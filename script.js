@@ -387,6 +387,8 @@
     lockFlash: 0,
     collisionCooldown: 0,
     collisionFlash: 0,
+    stabilizeCooldown: 0,
+    stabilizeFlash: 0,
     lastUiSync: 0,
 
     // Cached DOM nodes
@@ -778,6 +780,10 @@
       this.optics.lockProgress = 0;
       this.optics.isLocking = false;
       this.lockFlash = 0;
+      this.collisionCooldown = 0;
+      this.collisionFlash = 0;
+      this.stabilizeCooldown = 0;
+      this.stabilizeFlash = 0;
       this.particles = [];
       this.hoveredControl = null;
       this.draggingControl = null;
@@ -1475,6 +1481,12 @@
           return;
         }
 
+        if (e.code === "Space") {
+          e.preventDefault();
+          this.triggerStabilize();
+          return;
+        }
+
         if (e.code === "Tab" || e.code === "KeyQ" || e.code === "KeyE") {
           e.preventDefault();
           const enabled = this.getEnabledControls();
@@ -1662,6 +1674,22 @@
       if (this.collisionFlash > 0) {
         this.collisionFlash = Math.max(0, this.collisionFlash - dt * 3.0);
       }
+      if (this.stabilizeCooldown > 0) {
+        this.stabilizeCooldown = Math.max(0, this.stabilizeCooldown - dt);
+      }
+      if (this.collisionFlash > 0) {
+        ctx.fillStyle = `rgba(255, 59, 92, ${this.collisionFlash * 0.22})`;
+        ctx.fillRect(0, 0, BENCH_W, BENCH_H);
+        ctx.save();
+        ctx.font = '800 13px "Orbitron", Consolas, monospace';
+        ctx.textAlign = "center";
+        ctx.fillStyle = `rgba(255, 95, 120, ${this.collisionFlash})`;
+        ctx.fillText("⚠ HAZARD IMPACT · PRESSURE SPIKE", 376, 82);
+        ctx.restore();
+      }
+      if (this.stabilizeFlash > 0) {
+        this.stabilizeFlash = Math.max(0, this.stabilizeFlash - dt * 2.4);
+      }
 
       this.computeOptics(dt);
 
@@ -1723,6 +1751,17 @@
       }
     },
 
+    triggerStabilize() {
+      if (this.state !== "gameplay" || this.stabilizeCooldown > 0) return;
+      const reduction = 18;
+      this.pressure = clamp(this.pressure - reduction, 0, 100);
+      this.stabilizeCooldown = 5.0;
+      this.stabilizeFlash = 1.0;
+      this.audio.unlock();
+      this.audio.playClick();
+      this.updateHUD();
+    },
+
     failMission(reason) {
       this.audio.updateLockHum(0, false, false);
       if (this.dom["fail-reason"]) {
@@ -1781,6 +1820,16 @@
         ctx.textAlign = "center";
         ctx.fillStyle = `rgba(255, 95, 120, ${this.collisionFlash})`;
         ctx.fillText("⚠ HAZARD IMPACT · PRESSURE SPIKE", 376, 82);
+        ctx.restore();
+      }
+      if (this.stabilizeFlash > 0) {
+        ctx.fillStyle = `rgba(0, 229, 255, ${this.stabilizeFlash * 0.16})`;
+        ctx.fillRect(0, 0, BENCH_W, BENCH_H);
+        ctx.save();
+        ctx.font = '800 12px "Orbitron", Consolas, monospace';
+        ctx.textAlign = "center";
+        ctx.fillStyle = `rgba(0, 229, 255, ${this.stabilizeFlash})`;
+        ctx.fillText("PRESSURE STABILIZED -18%", 376, 102);
         ctx.restore();
       }
 
@@ -2913,7 +2962,15 @@
       ctx.textAlign = "left";
       ctx.fillText(`OBJECTIVE · ${lvl.hint}`, 44, 502);
 
+      const stabLabel =
+        this.stabilizeCooldown > 0
+          ? `STABILIZE [SPACE] ${this.stabilizeCooldown.toFixed(1)}s`
+          : "STABILIZE [SPACE] READY (-18%)";
       ctx.font = '700 10px "Orbitron", Consolas, monospace';
+      ctx.fillStyle = this.stabilizeCooldown > 0 ? "#8ea9d6" : "#00e5ff";
+      ctx.textAlign = "center";
+      ctx.fillText(stabLabel, 470, 502);
+
       ctx.fillStyle = this.optics.interference > 0.55 ? "#ff3b5c" : this.optics.interference > 0.25 ? "#ffbe3b" : "#22f3c4";
       ctx.textAlign = "right";
       ctx.fillText(
